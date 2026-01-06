@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>카드뉴스 생성기</title>
+
+  <!-- Fonts: UI는 고딕 / 카드 내용은 명조 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;600;700;800&family=Nanum+Pen+Script&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --forest:#0b3d2e;
+      --bg:#0b3d2e;          /* 전체 사이트 배경 */
+      --card:#ffffff;
+      --text:#0b1220;
+      --muted:#556070;
+      --border:#e6e7ea;
+      --btn:#ff5a64;
+
+      --softGreen: rgba(11,61,46,.10); /* 포레스트그린 알파 10% */
+      --softBeige:#fff6e6;             /* 옅은 미색 */
+      --softBeige2:#fffaf0;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Noto Sans KR", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap{max-width: 920px; margin:0 auto; padding: 16px 14px 28px;}
+    .header{
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(8px);
+      border:1px solid rgba(255,255,255,.35);
+      border-radius:18px;
+      padding:16px 16px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+    }
+    .header h1{
+      margin:0 0 6px;
+      font-size:18px;
+      font-weight:900;
+      letter-spacing:-.2px;
+    }
+    .header p{
+      margin:0;
+      color: var(--muted);
+      font-size:12.5px;
+      line-height:1.45;
+    }
+
+    .panel{
+      background: var(--card);
+      border:1px solid rgba(255,255,255,.28);
+      border-radius:18px;
+      padding:14px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+      margin-top:14px;
+    }
+
+    h2{margin:0 0 10px;font-size:14px;letter-spacing:-.2px}
+
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+    .btn{
+      border:0;border-radius:14px;padding:12px 14px;font-weight:900;cursor:pointer;
+      background: var(--btn);color:#fff;box-shadow: 0 10px 18px rgba(255,90,100,.22);
+    }
+    .btn.secondary{background:#111827;box-shadow: 0 10px 18px rgba(17,24,39,.16)}
+    .btn.ghost{background:#eef2ff;color:#111827;box-shadow:none}
+    .btn.small{padding:10px 12px; border-radius:14px; font-weight:900;}
+
+    .help{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5}
+
+    textarea{
+      width:100%;
+      border-radius:14px;
+      border:1px solid var(--border);
+      padding:12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Roboto Mono", monospace;
+      font-size:12.5px;
+      line-height:1.4;
+      outline:none;
+      background:#fbfbfc;
+    }
+
+    .canvasCard{
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:14px;
+    }
+    canvas{
+      width:100%;
+      height:auto;
+      border-radius:22px;
+      display:block;
+      background:#fff;
+    }
+    .actions{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;}
+    .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+
+    .pager{
+      display:flex; gap:10px; justify-content:center; align-items:center; margin-top:12px;
+    }
+    .pager .btn{
+      padding:10px 12px;border-radius:14px;background:#eef2f7;color:#111827;box-shadow:none;
+      border:1px solid #e7ebf2;
+    }
+    .pager .count{font-weight:900;color:#111827;min-width:64px;text-align:center}
+
+    /* Accordion (details/summary) */
+    details{
+      border:1px solid rgba(0,0,0,.07);
+      border-radius:16px;
+      background: var(--softBeige);
+      overflow:hidden;
+      margin-top:12px;
+    }
+    summary{
+      list-style:none;
+      cursor:pointer;
+      padding:14px;
+      font-weight:900;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      user-select:none;
+    }
+    summary::-webkit-details-marker{display:none}
+    .chev{
+      width:10px;height:10px;
+      border-right:2px solid #111827;
+      border-bottom:2px solid #111827;
+      transform: rotate(45deg);
+      transition: transform .18s ease;
+      opacity:.8;
+    }
+    details[open] .chev{transform: rotate(-135deg)}
+    .detailsBody{padding:0 14px 14px; background: var(--softBeige2);}
+
+    .controls{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px 12px;
+      margin-top:10px;
+    }
+    .control{display:flex; flex-direction:column; gap:6px;}
+    .label{font-size:12px;color:#111827;font-weight:800;}
+    select,input[type="range"],input[type="color"]{width:100%;border-radius:12px}
+    select{border:1px solid var(--border);padding:10px 10px;background:#fff;font-size:13px}
+    input[type="range"]{accent-color:#2563eb;}
+
+    .swatch{display:flex; align-items:center; gap:10px;}
+    .chip{width:22px;height:22px;border-radius:7px;border:1px solid rgba(0,0,0,.08)}
+    .hex{font-size:12px;color:#111827;font-weight:800;}
+
+    #palette{
+      display:grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap:10px;
+      margin-top:6px;
+    }
+    #palette button{
+      width:100%;
+      aspect-ratio:1/1;
+      border-radius:12px;
+      border:2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+      cursor:pointer;
+    }
+
+    /* ✅ 편집 패널 */
+    .editPanel{
+      background: var(--softGreen);
+      border: 1px solid rgba(11,61,46,.18);
+      border-radius: 16px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+    .editGrid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+      margin-top:10px;
+    }
+    .editPanel textarea{
+      background: rgba(255,255,255,.85);
+      font-family: "Noto Sans KR", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 86px;
+    }
+    .editPanel .miniHelp{
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>카드뉴스 생성기</h1>
+      <p>JSON 입력창에 코드를 입력하고 <b>미리보기</b> 버튼을 누르면 카드뉴스가 생성됩니다.</p>
+    </div>
+
+    <!-- 1) JSON 입력 -->
+    <div class="panel">
+      <div class="row" style="align-items:flex-start;">
+        <h2 style="margin:0;">JSON 입력</h2>
+        <button class="btn ghost" id="btnExample">예시 불러오기</button>
+      </div>
+
+      <textarea id="jsonInput" placeholder='예: {"cards":[{"title":"표지 제목만"},{"title":"본문 제목","bullets":["문장 1","문장 2"]}]}'></textarea>
+
+      <div class="row" style="margin-top:12px; justify-content:flex-start;">
+        <button class="btn" id="btnRender">미리보기</button>
+      </div>
+
+      <div class="help">
+        ✅ 강조: <b>{{강조}}</b><br/>
+        ✅ 표지는 <b>첫 번째 카드</b>이며, 표지는 bullets 없이 제목만 크게 표시됩니다.
+      </div>
+    </div>
+
+    <!-- 2) 미리보기 -->
+    <div class="panel">
+      <h2>미리보기</h2>
+
+      <div class="pager">
+        <button class="btn" id="btnPrev">◀ 이전</button>
+        <div class="count" id="pageCount">0 / 0</div>
+        <button class="btn" id="btnNext">다음 ▶</button>
+      </div>
+
+      <div class="canvasCard" style="margin-top:12px;">
+        <canvas id="cv" width="1080" height="1350"></canvas>
+
+        <div class="actions">
+          <button class="btn" id="btnDownload">이미지 저장</button>
+          <button class="btn secondary" id="btnOpenTab">새 탭 저장</button>
+        </div>
+
+        <div class="note">
+          저장이 막히면 “새 탭 저장”을 눌러 열린 이미지에서 저장하세요.
+        </div>
+
+        <!-- ✅ A) 현재 슬라이드 텍스트 편집 -->
+        <div class="editPanel">
+          <div class="row" style="gap:10px;">
+            <div style="font-weight:900;">현재 슬라이드 텍스트 편집</div>
+            <button class="btn small" id="btnApplyEdit">현재 슬라이드에 적용</button>
+          </div>
+
+          <div class="editGrid">
+            <div class="control">
+              <div class="label">제목 (줄바꿈 가능)</div>
+              <textarea id="editTitle" placeholder="제목을 입력하세요"></textarea>
+              <div class="miniHelp">표지(1번)는 제목만 사용되며 bullets는 자동으로 비워집니다.</div>
+            </div>
+
+            <div class="control">
+              <div class="label">본문 bullets (한 줄 = 한 문장)</div>
+              <textarea id="editBullets" placeholder="예)
+첫 문장
+둘째 문장
+셋째 문장"></textarea>
+              <div class="miniHelp">각 줄이 bullets로 들어갑니다. 빈 줄은 자동 제거됩니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3) 설정 -->
+    <div class="panel">
+      <h2 style="margin-bottom:6px;">설정</h2>
+
+      <!-- 색상 설정 (포인트/부제 관련 삭제) -->
+      <details>
+        <summary>색상 설정 <span class="chev"></span></summary>
+        <div class="detailsBody">
+          <div class="controls">
+            <div class="control">
+              <div class="label">배경 스타일</div>
+              <select id="bgStyle">
+                <option value="soft">소프트(은은한 패턴)</option>
+                <option value="linear">그라데이션(대각)</option>
+                <option value="radial">그라데이션(원형)</option>
+                <option value="solid">단색</option>
+              </select>
+            </div>
+
+            <div class="control">
+              <div class="label">강조 색 ({{강조}})</div>
+              <div class="swatch">
+                <div id="chipAccent" class="chip"></div>
+                <span id="hexAccent" class="hex"></span>
+                <input id="accentColor" type="color" value="#FFFF00" />
+              </div>
+            </div>
+
+            <div class="control">
+              <div class="label">배경 색(메인)</div>
+              <div class="swatch">
+                <div id="chipBg" class="chip"></div>
+                <span id="hexBg" class="hex"></span>
+                <input id="bgColor" type="color" value="#2F6F5E" />
+              </div>
+            </div>
+
+            <div class="control">
+              <div class="label">그라데이션 색2(보조)</div>
+              <div class="swatch">
+                <div id="chipBg2" class="chip"></div>
+                <span id="hexBg2" class="hex"></span>
+                <input id="bgColor2" type="color" value="#9FD8C3" />
+              </div>
+            </div>
+
+            <div class="control">
+              <div class="label">기본 글자색</div>
+              <div class="swatch">
+                <div id="chipText" class="chip"></div>
+                <span id="hexText" class="hex"></span>
+                <input id="textColor" type="color" value="#0F2E25" />
+              </div>
+              <div class="help">배경이 어두우면 자동으로 흰색을 추천합니다.</div>
+            </div>
+          </div>
+
+          <div class="control" style="margin-top:12px;">
+            <div class="label">파스텔 팔레트(30색) — 탭 한 번으로 적용</div>
+            <div id="palette"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- ✅ 폰트 설정은 기본 닫힘(= details에 open 없음) -->
+      <details>
+        <summary>폰트 설정(카드뉴스 내용) <span class="chev"></span></summary>
+        <div class="detailsBody">
+          <div class="controls">
+            <div class="control" style="grid-column:1/-1;">
+              <div class="label">카드뉴스 폰트</div>
+              <select id="fontFamily">
+                <option value="myeongjo" selected>명조 (Nanum Myeongjo)</option>
+                <option value="hand">손글씨 (Nanum Pen Script)</option>
+                <option value="mono">모노 (Roboto Mono)</option>
+              </select>
+              <div class="help">사이트 UI는 고딕 유지 / 카드뉴스 내용만 위 폰트가 적용됩니다.</div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>크기 설정 <span class="chev"></span></summary>
+        <div class="detailsBody">
+          <div class="controls">
+            <div class="control">
+              <div class="label">제목 크기</div>
+              <input id="titleSize" type="range" min="44" max="92" value="64" />
+            </div>
+            <div class="control">
+              <div class="label">본문 크기</div>
+              <input id="bodySize" type="range" min="28" max="60" value="38" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="help">
+        설정을 바꾸면 자동으로 미리보기가 업데이트됩니다.
+      </div>
+    </div>
+  </div>
+
+<script>
+  // -----------------------------
+  // Elements
+  // -----------------------------
+  const el = {
+    jsonInput: document.getElementById("jsonInput"),
+    btnExample: document.getElementById("btnExample"),
+    btnRender: document.getElementById("btnRender"),
+    btnPrev: document.getElementById("btnPrev"),
+    btnNext: document.getElementById("btnNext"),
+    pageCount: document.getElementById("pageCount"),
+    cv: document.getElementById("cv"),
+    btnDownload: document.getElementById("btnDownload"),
+    btnOpenTab: document.getElementById("btnOpenTab"),
+
+    // settings
+    bgStyle: document.getElementById("bgStyle"),
+    fontFamily: document.getElementById("fontFamily"),
+    accentColor: document.getElementById("accentColor"),
+    bgColor: document.getElementById("bgColor"),
+    bgColor2: document.getElementById("bgColor2"),
+    textColor: document.getElementById("textColor"),
+    titleSize: document.getElementById("titleSize"),
+    bodySize: document.getElementById("bodySize"),
+
+    chipAccent: document.getElementById("chipAccent"),
+    hexAccent: document.getElementById("hexAccent"),
+    chipBg: document.getElementById("chipBg"),
+    hexBg: document.getElementById("hexBg"),
+    chipBg2: document.getElementById("chipBg2"),
+    hexBg2: document.getElementById("hexBg2"),
+    chipText: document.getElementById("chipText"),
+    hexText: document.getElementById("hexText"),
+
+    // editor
+    editTitle: document.getElementById("editTitle"),
+    editBullets: document.getElementById("editBullets"),
+    btnApplyEdit: document.getElementById("btnApplyEdit"),
+  };
+
+  const ctx = el.cv.getContext("2d");
+  const state = { data: null, index: 0 };
+
+  // -----------------------------
+  // Example JSON (표지: bullets 없음)
+  // -----------------------------
+  const EXAMPLE = {
+    "cards": [
+      { "title": "2026년 병오년,\n놓치는 사람 공통점" },
+      {
+        "title": "문제는 {{의지}}가 아니다",
+        "bullets": [
+          "시작을 막는 건 {{환경}}이다",
+          "환경을 바꾸면 행동이 따라온다"
+        ]
+      },
+      {
+        "title": "오늘 {{1가지}}만 바꾸세요",
+        "bullets": [
+          "손 닿는 곳에 좋은 선택을 둔다",
+          "나쁜 선택은 멀리 치운다"
+        ]
+      }
+    ]
+  };
+
+  // -----------------------------
+  // Pastel palette (30)
+  // -----------------------------
+  const PASTEL_COLORS = [
+    "#2F6F5E","#3F8F7B","#5FB3A2","#7BCBB6","#9FD8C3",
+    "#2C5AA0","#3B6FB6","#5F8FD3","#7FB3E8","#A7CFF2",
+    "#5E52B5","#6A5ACD","#8A7BE0","#A89CF0","#C7BDF7",
+    "#B14D6B","#D16C8A","#E695AE","#F0B6C8","#F7D3DE",
+    "#C9893A","#E6B566","#F2CC8F","#F7DDAF","#FFF1D8",
+    "#E8EEF2","#D6E9FA","#E6F0FF","#EAF7F1","#CFEFE6"
+  ];
+  const paletteEl = document.getElementById("palette");
+
+  function renderPalette() {
+    paletteEl.innerHTML = "";
+    PASTEL_COLORS.forEach(color => {
+      const btn = document.createElement("button");
+      btn.style.background = color;
+      btn.title = color;
+      btn.onclick = () => {
+        el.bgColor.value = color;
+        el.bgColor2.value = lighten(color, 35);
+        el.accentColor.value = darken(color, 18);
+        const dark = isDarkColor(color);
+        el.textColor.value = dark ? "#ffffff" : "#0F2E25";
+        updateSwatches();
+        render();
+      };
+      paletteEl.appendChild(btn);
+    });
+  }
+
+  // -----------------------------
+  // Color utils
+  // -----------------------------
+  function hexToRgb(hex) {
+    hex = (hex || "").replace("#", "");
+    if (hex.length !== 6) return [0,0,0];
+    return [
+      parseInt(hex.substring(0,2),16),
+      parseInt(hex.substring(2,4),16),
+      parseInt(hex.substring(4,6),16)
+    ];
+  }
+  function rgbToHex(r,g,b){
+    return "#" + [r,g,b].map(x=>{
+      const h = Math.round(x).toString(16);
+      return h.length===1 ? "0"+h : h;
+    }).join("");
+  }
+  function lighten(hex, percent) {
+    let [r,g,b] = hexToRgb(hex);
+    r = Math.min(255, r + (255 - r) * percent / 100);
+    g = Math.min(255, g + (255 - g) * percent / 100);
+    b = Math.min(255, b + (255 - b) * percent / 100);
+    return rgbToHex(r,g,b);
+  }
+  function darken(hex, percent) {
+    let [r,g,b] = hexToRgb(hex);
+    r = Math.max(0, r * (100 - percent) / 100);
+    g = Math.max(0, g * (100 - percent) / 100);
+    b = Math.max(0, b * (100 - percent) / 100);
+    return rgbToHex(r,g,b);
+  }
+  function isDarkColor(hex){
+    const [r,g,b] = hexToRgb(hex);
+    const lum = (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+    return lum < 0.42;
+  }
+
+  // -----------------------------
+  // Swatches
+  // -----------------------------
+  function updateSwatches(){
+    const a = el.accentColor.value;
+    const b1 = el.bgColor.value;
+    const b2 = el.bgColor2.value;
+    const t = el.textColor.value;
+
+    el.chipAccent.style.background = a; el.hexAccent.textContent = a;
+    el.chipBg.style.background = b1;     el.hexBg.textContent = b1;
+    el.chipBg2.style.background = b2;    el.hexBg2.textContent = b2;
+    el.chipText.style.background = t;    el.hexText.textContent = t;
+  }
+
+  // -----------------------------
+  // JSON parse
+  // -----------------------------
+  function parseInputJson(){
+    const raw = el.jsonInput.value.trim();
+    if(!raw) return null;
+    try{
+      const obj = JSON.parse(raw);
+      if(!obj.cards || !Array.isArray(obj.cards)) throw new Error("cards 배열이 필요합니다.");
+      return obj;
+    }catch(e){
+      alert("JSON 파싱 실패: " + e.message);
+      return null;
+    }
+  }
+
+  function currentOptions(){
+    // ✅ 캔버스 크기는 고정(옵션 삭제 요청 반영)
+    return {
+      W: 1080,
+      H: 1350,
+      bgStyle: el.bgStyle.value,
+      bg: el.bgColor.value || "#ffffff",
+      bg2: el.bgColor2.value || "#f3f4f6",
+      accent: el.accentColor.value || "#22c55e",
+      text: el.textColor.value || "#111111",
+      fontFamily: el.fontFamily.value,
+      titleSize: parseInt(el.titleSize.value,10),
+      bodySize: parseInt(el.bodySize.value,10),
+    };
+  }
+
+  function getFontFamily(opts){
+    switch(opts.fontFamily){
+      case "hand": return '"Nanum Pen Script", cursive';
+      case "mono": return '"Roboto Mono", monospace';
+      default: return '"Nanum Myeongjo", serif';
+    }
+  }
+
+  // -----------------------------
+  // Tokenize: {{accent}} only
+  // -----------------------------
+  function tokenizeText(str){
+    if(!str) return [];
+    const tokens = [];
+    let i = 0;
+    while(i < str.length){
+      const aStart = str.indexOf("{{", i);
+      if(aStart === -1){
+        tokens.push({text: str.slice(i), type:"normal"});
+        break;
+      }
+      if(aStart > i) tokens.push({text: str.slice(i, aStart), type:"normal"});
+      const end = str.indexOf("}}", aStart+2);
+      if(end === -1){
+        tokens.push({text: str.slice(aStart), type:"normal"});
+        break;
+      }
+      tokens.push({text: str.slice(aStart+2, end), type:"accent"});
+      i = end + 2;
+    }
+    return tokens;
+  }
+
+  // -----------------------------
+  // Canvas helpers
+  // -----------------------------
+  function roundedRectPath(ctx, x,y,w,h,r){
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr, y);
+    ctx.arcTo(x+w, y, x+w, y+h, rr);
+    ctx.arcTo(x+w, y+h, x, y+h, rr);
+    ctx.arcTo(x, y+h, x, y, rr);
+    ctx.arcTo(x, y, x+w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawBackground(ctx, W, H, opts){
+    const r = 70;
+    ctx.save();
+    roundedRectPath(ctx, 0, 0, W, H, r);
+    ctx.clip();
+
+    if(opts.bgStyle === "solid"){
+      ctx.fillStyle = opts.bg;
+      ctx.fillRect(0,0,W,H);
+      ctx.restore();
+      return;
+    }
+    if(opts.bgStyle === "linear"){
+      const g = ctx.createLinearGradient(0,0,W,H);
+      g.addColorStop(0, opts.bg);
+      g.addColorStop(1, opts.bg2);
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,W,H);
+      ctx.restore();
+      return;
+    }
+    if(opts.bgStyle === "radial"){
+      const g = ctx.createRadialGradient(W*0.30, H*0.25, 10, W*0.50, H*0.40, Math.max(W,H));
+      g.addColorStop(0, opts.bg2);
+      g.addColorStop(1, opts.bg);
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,W,H);
+      ctx.restore();
+      return;
+    }
+
+    // soft
+    const base = ctx.createLinearGradient(0, 0, W, H);
+    base.addColorStop(0, opts.bg);
+    base.addColorStop(1, opts.bg2);
+    ctx.fillStyle = base;
+    ctx.fillRect(0,0,W,H);
+
+    ctx.globalAlpha = 0.22;
+    let glow1 = ctx.createRadialGradient(W*0.28, H*0.22, 0, W*0.28, H*0.22, W*0.60);
+    glow1.addColorStop(0, "rgba(255,255,255,0.95)");
+    glow1.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = glow1;
+    ctx.fillRect(0,0,W,H);
+
+    ctx.globalAlpha = 0.14;
+    let glow2 = ctx.createRadialGradient(W*0.72, H*0.78, 0, W*0.72, H*0.78, W*0.68);
+    glow2.addColorStop(0, "rgba(0,0,0,0.30)");
+    glow2.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow2;
+    ctx.fillRect(0,0,W,H);
+
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function fitWrappedTextLines(ctx, tokens, maxWidth){
+    // 줄바꿈(\n) 강제 처리
+    const raw = tokens.flatMap(t=>{
+      const parts = t.text.split("\n");
+      return parts.map((p, idx)=>({text:p, type:t.type, br:(idx < parts.length-1)}));
+    });
+
+    const lines = [];
+    let line = [];
+    let w = 0;
+
+    function pushLine(){
+      lines.push(line);
+      line = [];
+      w = 0;
+    }
+    function measure(token){ return ctx.measureText(token.text).width; }
+
+    raw.forEach(tok=>{
+      if(tok.br){
+        if(tok.text) line.push({text:tok.text, type:tok.type});
+        pushLine();
+        return;
+      }
+
+      // 공백 단위로 나눠 자연 줄바꿈
+      const parts = tok.text.split(/(\s+)/).filter(x=>x!=="");
+      parts.forEach(part=>{
+        const item = {text:part, type:tok.type};
+        const itemW = measure(item);
+        if(line.length === 0){
+          line.push(item); w = itemW; return;
+        }
+        if(w + itemW <= maxWidth){
+          line.push(item); w += itemW;
+        }else{
+          pushLine();
+          line.push(item); w = itemW;
+        }
+      });
+    });
+
+    if(line.length) lines.push(line);
+    return lines;
+  }
+
+  function drawTokenLine(ctx, lineTokens, x, y, opts, withBackground=false){
+    let cursor = x;
+    lineTokens.forEach(tok=>{
+      const txt = tok.text;
+      if(!txt) return;
+
+      let color = opts.text;
+      if(tok.type === "accent") color = opts.accent;
+
+      const w = ctx.measureText(txt).width;
+
+      if(withBackground && tok.type === "accent" && txt.trim()){
+        ctx.save();
+        ctx.globalAlpha = 0.20;
+        ctx.fillStyle = color;
+        const padX = 12, padY = 10;
+        const h = (ctx.measureText("가").actualBoundingBoxAscent + ctx.measureText("가").actualBoundingBoxDescent) || 60;
+        roundedRectPath(ctx, cursor - padX, y - h + 10 - padY, w + padX*2, h + padY*2, 14);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = color;
+      ctx.fillText(txt, cursor, y);
+      cursor += w;
+    });
+    return cursor - x;
+  }
+
+  // -----------------------------
+  // Cover auto fit: 왼쪽 정렬 + 중앙 배치
+  // -----------------------------
+  function autoFitCover(ctx, title, opts, maxWidth, fontBase){
+    let tSize = Math.max(opts.titleSize + 22, 84);
+    const minT = 54;
+
+    let titleLines = [];
+    for(let i=0;i<18;i++){
+      ctx.font = `900 ${tSize}px ${fontBase}`;
+      titleLines = fitWrappedTextLines(ctx, tokenizeText(title), maxWidth);
+      if(titleLines.length <= 4) break;
+      tSize = Math.max(minT, tSize - 4);
+    }
+    return { tSize, titleLines };
+  }
+
+  function estimateBlockHeight(titleLines, titleGap, bullets, bodyGap){
+    let h = 0;
+    h += titleLines.length * titleGap;
+    if(bullets && bullets.length){
+      h += Math.round(bodyGap*0.6);
+      h += bullets.length * bodyGap;
+    }
+    return h;
+  }
+
+  function renderCardToCanvas(canvas, card, opts, index){
+    const W = opts.W, H = opts.H;
+    canvas.width = W;
+    canvas.height = H;
+
+    ctx.clearRect(0,0,W,H);
+    drawBackground(ctx, W, H, opts);
+
+    const pad = 110;
+    const contentW = W - pad*2;
+    const fontBase = getFontFamily(opts);
+
+    const autoText = isDarkColor(opts.bg) ? "#ffffff" : opts.text;
+    const isCover = (index === 0);
+
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+
+    // 공통: 안전영역(너무 위로 붙지 않게)
+    const safeTop = 170;
+    const safeBottom = 170;
+    const usableH = H - safeTop - safeBottom;
+
+    if(isCover){
+      // ✅ 표지: 제목만 크게 + 왼쪽정렬 + 중앙(세로) 배치
+      const title = String(card.title || "");
+      const fitted = autoFitCover(ctx, title, opts, contentW, fontBase);
+
+      const titleGap = Math.round(fitted.tSize * 1.18);
+      const blockH = fitted.titleLines.length * titleGap;
+
+      let y = safeTop + Math.max(0, (usableH - blockH) / 2) + titleGap; // 첫 줄 베이스라인 보정
+
+      ctx.font = `900 ${fitted.tSize}px ${fontBase}`;
+      fitted.titleLines.forEach(lineTokens=>{
+        drawTokenLine(ctx, lineTokens, pad, y, {...opts, text:autoText}, false);
+        y += titleGap;
+      });
+
+      // 워터마크(원하면 유지, 원치 않으면 아래 4줄 삭제)
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = autoText;
+      ctx.textAlign = "right";
+      ctx.font = `44px "Nanum Pen Script", cursive`;
+      ctx.fillText("AutoHeal camp", W - 80, H - 90);
+      ctx.restore();
+
+      return;
+    }
+
+    // ✅ 본문 슬라이드
+    const title = String(card.title || "");
+    const bullets = Array.isArray(card.bullets) ? card.bullets.map(x=>String(x)) : [];
+
+    // 제목 줄바꿈/자동줄바꿈
+    ctx.font = `900 ${opts.titleSize}px ${fontBase}`;
+    const titleTokens = tokenizeText(title);
+    const titleLines = fitWrappedTextLines(ctx, titleTokens, contentW);
+    const titleGap = Math.round(opts.titleSize * 1.18);
+
+    // 본문
+    ctx.font = `700 ${opts.bodySize}px ${fontBase}`;
+    const bodyGap = Math.round(opts.bodySize * 1.55);
+
+    // 전체 블록 높이 추정해서 세로 중앙쪽으로 이동(너무 위로 안 붙게)
+    const blockH = estimateBlockHeight(titleLines, titleGap, bullets, bodyGap);
+    let y = safeTop + Math.max(0, (usableH - blockH) / 2) + titleGap;
+
+    // 제목 그리기
+    ctx.font = `900 ${opts.titleSize}px ${fontBase}`;
+    titleLines.forEach(lineTokens=>{
+      drawTokenLine(ctx, lineTokens, pad, y, {...opts, text:autoText}, true);
+      y += titleGap;
+    });
+
+    // divider
+    y += 26;
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.strokeStyle = autoText;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(W - pad, y);
+    ctx.stroke();
+    ctx.restore();
+
+    // bullets
+    y += 70;
+    ctx.font = `700 ${opts.bodySize}px ${fontBase}`;
+
+    bullets.forEach(b=>{
+      const tokens = tokenizeText(b);
+      const lines = fitWrappedTextLines(ctx, tokens, contentW);
+      lines.forEach((lineTokens, li)=>{
+        drawTokenLine(ctx, lineTokens, pad, y, {...opts, text:autoText}, false);
+        y += bodyGap * (li === 0 ? 1 : 0.92);
+      });
+      y += 10;
+    });
+
+    // watermark
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = autoText;
+    ctx.textAlign = "right";
+    ctx.font = `44px "Nanum Pen Script", cursive`;
+    ctx.fillText("AutoHeal camp", W - 80, H - 90);
+    ctx.restore();
+  }
+
+  function syncEditorFromCurrentCard(){
+    if(!state.data || !state.data.cards || !state.data.cards.length){
+      el.editTitle.value = "";
+      el.editBullets.value = "";
+      return;
+    }
+    const c = state.data.cards[state.index] || {};
+    el.editTitle.value = (c.title ?? "");
+    const arr = Array.isArray(c.bullets) ? c.bullets : [];
+    el.editBullets.value = arr.join("\n");
+  }
+
+  function render(){
+    if(!state.data) state.data = parseInputJson();
+    if(!state.data) return;
+
+    const opts = currentOptions();
+    const cards = state.data.cards || [];
+    if(cards.length === 0) return;
+
+    state.index = Math.max(0, Math.min(state.index, cards.length - 1));
+    el.pageCount.textContent = `${state.index + 1} / ${cards.length}`;
+
+    renderCardToCanvas(el.cv, cards[state.index], opts, state.index);
+    updateSwatches();
+    syncEditorFromCurrentCard();
+  }
+
+  // -----------------------------
+  // Download / Open in new tab
+  // -----------------------------
+  function downloadCanvasAsPng(filename="card.png"){
+    el.cv.toBlob(blob=>{
+      if(!blob){ alert("이미지 생성 실패"); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 500);
+    }, "image/png", 1.0);
+  }
+
+  function openInNewTab(){
+    const dataUrl = el.cv.toDataURL("image/png");
+    const w = window.open();
+    if(!w){ alert("팝업이 차단되었어요. 팝업 허용 후 다시 시도해주세요."); return; }
+    w.document.write(`<title>PNG</title><img src="${dataUrl}" style="width:100%;height:auto;display:block">`);
+    w.document.close();
+  }
+
+  // -----------------------------
+  // Events
+  // -----------------------------
+  el.btnExample.addEventListener("click", ()=>{
+    el.jsonInput.value = JSON.stringify(EXAMPLE, null, 2);
+    state.data = null;
+    state.index = 0;
+    render();
+  });
+
+  el.btnRender.addEventListener("click", ()=>{
+    state.data = null;
+    state.index = 0;
+    render();
+    document.getElementById("cv").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  el.btnPrev.addEventListener("click", ()=>{
+    if(!state.data) state.data = parseInputJson();
+    if(!state.data) return;
+    state.index = Math.max(0, state.index - 1);
+    render();
+  });
+
+  el.btnNext.addEventListener("click", ()=>{
+    if(!state.data) state.data = parseInputJson();
+    if(!state.data) return;
+    const total = state.data.cards.length;
+    state.index = Math.min(total - 1, state.index + 1);
+    render();
+  });
+
+  el.btnDownload.addEventListener("click", ()=>{
+    if(!state.data) state.data = parseInputJson();
+    if(!state.data) return;
+    downloadCanvasAsPng(`card_${state.index+1}.png`);
+  });
+
+  el.btnOpenTab.addEventListener("click", ()=>{
+    if(!state.data) state.data = parseInputJson();
+    if(!state.data) return;
+    openInNewTab();
+  });
+
+  // ✅ A) 현재 슬라이드 편집 적용
+  el.btnApplyEdit.addEventListener("click", ()=>{
+    if(!state.data) state.data = parseInputJson();
+    if(!state.data) return;
+
+    const cards = state.data.cards || [];
+    if(!cards[state.index]) return;
+
+    const newTitle = (el.editTitle.value || "").trim();
+    const lines = (el.editBullets.value || "")
+      .split("\n")
+      .map(s=>s.trim())
+      .filter(Boolean);
+
+    cards[state.index].title = newTitle;
+
+    // 표지(1번)는 bullets 비움
+    if(state.index === 0){
+      delete cards[state.index].bullets;
+    }else{
+      cards[state.index].bullets = lines;
+    }
+
+    // JSON 입력창에도 즉시 반영(복붙 편하게)
+    el.jsonInput.value = JSON.stringify(state.data, null, 2);
+    render();
+  });
+
+  // live update for settings
+  [
+    el.bgStyle, el.fontFamily,
+    el.accentColor, el.bgColor, el.bgColor2, el.textColor,
+    el.titleSize, el.bodySize
+  ].forEach(x => x.addEventListener("input", ()=>{
+    render();
+  }));
+
+  // Init preset
+  function initPreset(){
+    el.bgStyle.value = "soft";
+    el.bgColor.value = "#2F6F5E";
+    el.bgColor2.value = "#9FD8C3";
+    el.accentColor.value = "#FFFF00";
+    el.textColor.value = "#0F2E25";
+    updateSwatches();
+  }
+
+  renderPalette();
+  initPreset();
+  el.jsonInput.value = "";
+  ctx.clearRect(0, 0, el.cv.width, el.cv.height);
+  el.pageCount.textContent = "0 / 0";
+</script>
+</body>
+</html>
